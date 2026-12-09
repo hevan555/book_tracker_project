@@ -22,8 +22,17 @@ export function getSupabaseEnv(): { url: string; key: string } {
     );
   }
   if (missing.length > 0) {
+    // Diagnostyka: same NAZWY zmiennych zawierających „SUPABASE”
+    // (bez wartości), żeby było widać np. literówkę albo inny prefiks.
+    const seen =
+      typeof process !== "undefined" && process.env
+        ? Object.keys(process.env).filter((k) => k.includes("SUPABASE"))
+        : [];
+    const vercelEnv = process.env.VERCEL_ENV ?? "nieznane";
     throw new Error(
       `Brak zmiennych środowiskowych Supabase: ${missing.join(", ")}. ` +
+        `Środowisko Vercel: ${vercelEnv}. ` +
+        `Widoczne zmienne z „SUPABASE” w nazwie: ${seen.length ? seen.join(", ") : "brak"}. ` +
         "Dodaj je w Vercel (Settings > Environment Variables) dla tego " +
         "środowiska i zrób Redeploy.",
     );
