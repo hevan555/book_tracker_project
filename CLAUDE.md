@@ -30,7 +30,7 @@ Aplikacja webowa do prowadzenia prywatnej biblioteczki: użytkownik dodaje przec
 - Nie czytaj całego repo bez potrzeby. Otwieraj tylko pliki związane z zadaniem
 
 ## Plan (odhaczaj po zrobieniu)
-- [ ] 1. Szablon + logowanie + pierwszy deploy na Vercel
+- [x] 1. Szablon + logowanie + pierwszy deploy na Vercel
 - [ ] 2. Dodawanie, edycja, usuwanie i lista książek
 - [ ] 3. Filtrowanie i sortowanie (parametry w URL)
 - [ ] 4. Statystyki z wykresami
