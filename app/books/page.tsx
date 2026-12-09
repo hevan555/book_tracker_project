@@ -1,12 +1,31 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { type Book, STATUS_LABELS, formatDate } from "@/lib/books";
 
+// Strona listy. Nagłówek renderuje się od razu, a lista książek
+// (dane z bazy) dociera w <Suspense>, z napisem „Wczytywanie…” w międzyczasie.
+export default function BooksPage() {
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">Moje książki</h1>
+        <Button asChild>
+          <Link href="/books/new">+ Dodaj</Link>
+        </Button>
+      </div>
+      <Suspense fallback={<p className="text-muted-foreground">Wczytywanie…</p>}>
+        <BookList />
+      </Suspense>
+    </div>
+  );
+}
+
 // Lista książek zalogowanego użytkownika. RLS w bazie gwarantuje,
 // że zapytanie zwraca wyłącznie jego wiersze.
-export default async function BooksPage() {
+async function BookList() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("books")
@@ -19,14 +38,7 @@ export default async function BooksPage() {
   const books = (data ?? []) as Book[];
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Moje książki</h1>
-        <Button asChild>
-          <Link href="/books/new">+ Dodaj</Link>
-        </Button>
-      </div>
-
+    <>
       {error && (
         <p className="text-sm text-red-500">
           Nie udało się wczytać książek. Spróbuj odświeżyć stronę.
@@ -74,6 +86,6 @@ export default async function BooksPage() {
           </li>
         ))}
       </ul>
-    </div>
+    </>
   );
 }

@@ -22,3 +22,28 @@ export async function createBook(
   revalidatePath("/books");
   redirect("/books");
 }
+
+// `id` jest doklejany przez .bind() na stronie edycji.
+export async function updateBook(
+  id: string,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const parsed = parseBookForm(formData);
+  if ("error" in parsed) return { error: parsed.error };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("books").update(parsed.data).eq("id", id);
+  if (error) return { error: "Nie udało się zapisać zmian. Spróbuj ponownie." };
+
+  revalidatePath("/books");
+  redirect("/books");
+}
+
+export async function deleteBook(id: string): Promise<void> {
+  const supabase = await createClient();
+  await supabase.from("books").delete().eq("id", id);
+
+  revalidatePath("/books");
+  redirect("/books");
+}

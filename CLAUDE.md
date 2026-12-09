@@ -31,7 +31,7 @@ Aplikacja webowa do prowadzenia prywatnej biblioteczki: użytkownik dodaje przec
 
 ## Plan (odhaczaj po zrobieniu)
 - [x] 1. Szablon + logowanie + pierwszy deploy na Vercel
-- [ ] 2. Dodawanie, edycja, usuwanie i lista książek
+- [x] 2. Dodawanie, edycja, usuwanie i lista książek
 - [ ] 3. Filtrowanie i sortowanie (parametry w URL)
 - [ ] 4. Statystyki z wykresami
 - [ ] 5. Cele czytelnicze z paskiem postępu
