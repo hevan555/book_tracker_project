@@ -1,0 +1,102 @@
+// Wspólne typy i etykiety dla książek (używane przez listę, formularz i akcje).
+
+export const BOOK_STATUSES = ["to_read", "reading", "read", "abandoned"] as const;
+export type BookStatus = (typeof BOOK_STATUSES)[number];
+
+export const STATUS_LABELS: Record<BookStatus, string> = {
+  to_read: "Do przeczytania",
+  reading: "Czytam",
+  read: "Przeczytana",
+  abandoned: "Porzucona",
+};
+
+export type Book = {
+  id: string;
+  title: string;
+  author: string | null;
+  genre: string | null;
+  rating: number | null;
+  status: BookStatus;
+  pages: number | null;
+  isbn: string | null;
+  started_at: string | null;
+  finished_at: string | null;
+  notes: string | null;
+};
+
+/** Formatuje datę z bazy (RRRR-MM-DD) po polsku, np. „9 gru 2026”. */
+export function formatDate(value: string | null): string | null {
+  if (!value) return null;
+  return new Date(`${value}T00:00:00`).toLocaleDateString("pl-PL", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+/** Wynik akcji formularza: komunikat błędu do pokazania użytkownikowi. */
+export type FormState = { error: string | null };
+
+export type BookInput = Omit<Book, "id">;
+
+/**
+ * Odczytuje i sprawdza dane z formularza. Zwraca gotowy obiekt do zapisu
+ * albo komunikat błędu po polsku. Baza ma te same ograniczenia (CHECK),
+ * ale sprawdzamy je wcześniej, żeby pokazać czytelny komunikat.
+ */
+export function parseBookForm(
+  formData: FormData,
+): { data: BookInput } | { error: string } {
+  const text = (name: string) => {
+    const v = String(formData.get(name) ?? "").trim();
+    return v === "" ? null : v;
+  };
+  const int = (name: string) => {
+    const v = text(name);
+    return v === null ? null : Number(v);
+  };
+
+  const title = text("title");
+  if (!title) return { error: "Podaj tytuł książki." };
+  if (title.length > 300) return { error: "Tytuł może mieć najwyżej 300 znaków." };
+
+  const status = text("status") ?? "read";
+  if (!BOOK_STATUSES.includes(status as BookStatus)) {
+    return { error: "Nieprawidłowy status." };
+  }
+
+  const rating = int("rating");
+  if (rating !== null && (!Number.isInteger(rating) || rating < 1 || rating > 10)) {
+    return { error: "Ocena musi być liczbą od 1 do 10." };
+  }
+
+  const pages = int("pages");
+  if (pages !== null && (!Number.isInteger(pages) || pages <= 0)) {
+    return { error: "Liczba stron musi być dodatnią liczbą całkowitą." };
+  }
+
+  const dateRe = /^\d{4}-\d{2}-\d{2}$/;
+  const started_at = text("started_at");
+  const finished_at = text("finished_at");
+  if ((started_at && !dateRe.test(started_at)) || (finished_at && !dateRe.test(finished_at))) {
+    return { error: "Nieprawidłowy format daty." };
+  }
+  if (started_at && finished_at && finished_at < started_at) {
+    return { error: "Data ukończenia nie może być wcześniejsza niż data rozpoczęcia." };
+  }
+
+  return {
+    data: {
+      title,
+      author: text("author"),
+      genre: text("genre"),
+      rating,
+      status: status as BookStatus,
+      pages,
+      isbn: text("isbn"),
+      started_at,
+      finished_at,
+      notes: text("notes"),
+    },
+  };
+}
