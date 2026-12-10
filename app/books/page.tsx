@@ -3,11 +3,25 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { type Book, STATUS_LABELS, formatDate } from "@/lib/books";
+import { BookFilters } from "@/components/book-filters";
+import {
+  type Book,
+  type BookFilters as Filters,
+  STATUS_LABELS,
+  formatDate,
+  hasActiveFilters,
+  parseBookFilters,
+} from "@/lib/books";
 
-// Strona listy. Nagłówek renderuje się od razu, a lista książek
-// (dane z bazy) dociera w <Suspense>, z napisem „Wczytywanie…” w międzyczasie.
-export default function BooksPage() {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+// Strona listy. Nagłówek renderuje się od razu, a filtry i lista książek
+// (zależne od adresu i danych z bazy) docierają w <Suspense>.
+export default function BooksPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
@@ -17,35 +31,97 @@ export default function BooksPage() {
         </Button>
       </div>
       <Suspense fallback={<p className="text-muted-foreground">Wczytywanie…</p>}>
-        <BookList />
+        <BookList searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-// Lista książek zalogowanego użytkownika. RLS w bazie gwarantuje,
-// że zapytanie zwraca wyłącznie jego wiersze.
-async function BookList() {
+// Buduje zapytanie do bazy z filtrów odczytanych z URL. Filtrowanie
+// i sortowanie robi Postgres, a RLS gwarantuje, że wynik zawiera
+// wyłącznie książki zalogowanego użytkownika.
+async function fetchBooks(f: Filters) {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  let query = supabase
     .from("books")
     .select(
       "id, title, author, genre, rating, status, pages, isbn, started_at, finished_at, notes",
-    )
-    .order("finished_at", { ascending: false, nullsFirst: false })
-    .order("created_at", { ascending: false });
+    );
+
+  if (f.q) {
+    // Usuwamy znaki specjalne składni filtrów (przecinki, nawiasy,
+    // cudzysłowy) i symbole wieloznaczne, żeby szukać dosłownie.
+    const term = f.q.replace(/[%_*\\"(),]/g, " ").trim();
+    if (term) query = query.or(`title.ilike."%${term}%",author.ilike."%${term}%"`);
+  }
+  if (f.status) query = query.eq("status", f.status);
+  if (f.genre) query = query.eq("genre", f.genre);
+  if (f.minRating) query = query.gte("rating", f.minRating);
+
+  switch (f.sort) {
+    case "finished_asc":
+      query = query.order("finished_at", { ascending: true, nullsFirst: false });
+      break;
+    case "title_asc":
+      query = query.order("title", { ascending: true });
+      break;
+    case "author_asc":
+      query = query.order("author", { ascending: true, nullsFirst: false });
+      break;
+    case "rating_desc":
+      query = query.order("rating", { ascending: false, nullsFirst: false });
+      break;
+    case "rating_asc":
+      query = query.order("rating", { ascending: true, nullsFirst: false });
+      break;
+    case "created_desc":
+      break; // samo sortowanie po dacie dodania poniżej
+    default:
+      query = query.order("finished_at", { ascending: false, nullsFirst: false });
+  }
+  // Rozstrzyga remisy (np. te same oceny): nowsze wpisy wyżej.
+  return query.order("created_at", { ascending: false });
+}
+
+// Lista gatunków do filtra: tylko te, które użytkownik faktycznie ma.
+async function fetchGenres(): Promise<string[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("books").select("genre").not("genre", "is", null);
+  const unique = new Set((data ?? []).map((r) => r.genre as string));
+  return [...unique].sort((a, b) => a.localeCompare(b, "pl"));
+}
+
+async function BookList({ searchParams }: { searchParams: SearchParams }) {
+  const filters = parseBookFilters(await searchParams);
+  const [{ data, error }, genres] = await Promise.all([
+    fetchBooks(filters),
+    fetchGenres(),
+  ]);
 
   const books = (data ?? []) as Book[];
+  const filtered = hasActiveFilters(filters);
 
   return (
     <>
+      <BookFilters filters={filters} genres={genres} />
+
+      {!error && filtered && (
+        <p className="text-sm text-muted-foreground">Znaleziono: {books.length}</p>
+      )}
+
       {error && (
         <p className="text-sm text-red-500">
           Nie udało się wczytać książek. Spróbuj odświeżyć stronę.
         </p>
       )}
 
-      {!error && books.length === 0 && (
+      {!error && books.length === 0 && filtered && (
+        <div className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">
+          <p>Żadna książka nie pasuje do filtrów.</p>
+        </div>
+      )}
+
+      {!error && books.length === 0 && !filtered && (
         <div className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">
           <p>Brak książek. Dodaj pierwszą!</p>
         </div>

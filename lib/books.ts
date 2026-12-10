@@ -100,3 +100,59 @@ export function parseBookForm(
     },
   };
 }
+
+// ---------- Filtrowanie i sortowanie (parametry w URL) ----------
+
+export const SORT_OPTIONS = {
+  finished_desc: "Ukończone: najnowsze",
+  finished_asc: "Ukończone: najstarsze",
+  title_asc: "Tytuł A–Z",
+  author_asc: "Autor A–Z",
+  rating_desc: "Ocena: najwyższa",
+  rating_asc: "Ocena: najniższa",
+  created_desc: "Ostatnio dodane",
+} as const;
+export type SortOption = keyof typeof SORT_OPTIONS;
+export const DEFAULT_SORT: SortOption = "finished_desc";
+
+export type BookFilters = {
+  q: string;
+  status: BookStatus | null;
+  genre: string | null;
+  minRating: number | null;
+  sort: SortOption;
+};
+
+type SearchParams = Record<string, string | string[] | undefined>;
+
+/**
+ * Odczytuje filtry z parametrów URL. Wartości spoza dozwolonej listy
+ * są ignorowane (zamieniane na domyślne), więc do zapytania nigdy nie
+ * trafi nic nieoczekiwanego.
+ */
+export function parseBookFilters(params: SearchParams): BookFilters {
+  const get = (name: string) => {
+    const v = params[name];
+    return (Array.isArray(v) ? v[0] : v)?.trim() ?? "";
+  };
+
+  const status = get("status");
+  const sort = get("sort");
+  const rating = Number(get("rating"));
+
+  return {
+    q: get("q").slice(0, 100),
+    status: BOOK_STATUSES.includes(status as BookStatus)
+      ? (status as BookStatus)
+      : null,
+    genre: get("genre").slice(0, 100) || null,
+    minRating:
+      Number.isInteger(rating) && rating >= 1 && rating <= 10 ? rating : null,
+    sort: sort in SORT_OPTIONS ? (sort as SortOption) : DEFAULT_SORT,
+  };
+}
+
+/** Czy użytkownik ustawił jakikolwiek filtr (sortowanie się nie liczy). */
+export function hasActiveFilters(f: BookFilters): boolean {
+  return Boolean(f.q || f.status || f.genre || f.minRating);
+}
