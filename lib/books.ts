@@ -47,11 +47,23 @@ export type BookInput = Omit<Book, "id">;
 export function parseBookForm(
   formData: FormData,
 ): { data: BookInput } | { error: string } {
-  const text = (name: string) => {
-    const v = String(formData.get(name) ?? "").trim();
+  return parseBookFields((name) => formData.get(name));
+}
+
+/**
+ * Wspólna walidacja pól książki: używa jej formularz, import CSV
+ * (podgląd w przeglądarce) i akcja importu na serwerze. `get` zwraca
+ * surową wartość pola o podanej nazwie (np. „title”, „rating”).
+ */
+export function parseBookFields(
+  get: (name: keyof BookInput) => unknown,
+): { data: BookInput } | { error: string } {
+  const text = (name: keyof BookInput) => {
+    const raw = get(name);
+    const v = raw === null || raw === undefined ? "" : String(raw).trim();
     return v === "" ? null : v;
   };
-  const int = (name: string) => {
+  const int = (name: keyof BookInput) => {
     const v = text(name);
     return v === null ? null : Number(v);
   };
@@ -78,7 +90,9 @@ export function parseBookForm(
   const dateRe = /^\d{4}-\d{2}-\d{2}$/;
   const started_at = text("started_at");
   const finished_at = text("finished_at");
-  if ((started_at && !dateRe.test(started_at)) || (finished_at && !dateRe.test(finished_at))) {
+  const isValidDate = (v: string) =>
+    dateRe.test(v) && new Date(`${v}T00:00:00Z`).toISOString().startsWith(v);
+  if ((started_at && !isValidDate(started_at)) || (finished_at && !isValidDate(finished_at))) {
     return { error: "Nieprawidłowy format daty." };
   }
   if (started_at && finished_at && finished_at < started_at) {

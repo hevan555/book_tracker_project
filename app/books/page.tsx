@@ -32,6 +32,15 @@ export default function BooksPage({
           <Link href="/books/new">+ Dodaj</Link>
         </Button>
       </div>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        <Link href="/books/import" className="text-muted-foreground hover:text-foreground">
+          ⬆️ Importuj CSV
+        </Link>
+        {/* Zwykły <a>, bo to pobranie pliku z Route Handlera, a nie strona. */}
+        <a href="/books/export" download className="text-muted-foreground hover:text-foreground">
+          ⬇️ Eksportuj CSV
+        </a>
+      </div>
       <Suspense>
         <GoalSummary />
       </Suspense>
