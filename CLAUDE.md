@@ -35,5 +35,5 @@ Aplikacja webowa do prowadzenia prywatnej biblioteczki: użytkownik dodaje przec
 - [x] 3. Filtrowanie i sortowanie (parametry w URL)
 - [x] 4. Statystyki z wykresami
 - [x] 5. Cele czytelnicze z paskiem postępu
-- [ ] 6. Import z CSV (Goodreads) z podglądem przed zapisem + eksport do CSV
+- [x] 6. Import z CSV (Goodreads) z podglądem przed zapisem + eksport do CSV
 - [x] 7. PWA: manifest, ikony, „dodaj do ekranu głównego”
