@@ -33,7 +33,7 @@ Aplikacja webowa do prowadzenia prywatnej biblioteczki: użytkownik dodaje przec
 - [x] 1. Szablon + logowanie + pierwszy deploy na Vercel
 - [x] 2. Dodawanie, edycja, usuwanie i lista książek
 - [x] 3. Filtrowanie i sortowanie (parametry w URL)
-- [ ] 4. Statystyki z wykresami
+- [x] 4. Statystyki z wykresami
 - [ ] 5. Cele czytelnicze z paskiem postępu
 - [ ] 6. Import z CSV (Goodreads) z podglądem przed zapisem + eksport do CSV
 - [ ] 7. PWA: manifest, ikony, „dodaj do ekranu głównego”

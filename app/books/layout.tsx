@@ -12,9 +12,14 @@ export default function BooksLayout({
     <main className="min-h-screen flex flex-col">
       <nav className="w-full border-b border-b-foreground/10">
         <div className="mx-auto w-full max-w-3xl flex flex-wrap justify-between items-center gap-3 p-3 px-4 text-sm">
-          <Link href="/books" className="font-semibold">
-            📚 Moje książki
-          </Link>
+          <div className="flex items-center gap-4">
+            <Link href="/books" className="font-semibold">
+              📚 Moje książki
+            </Link>
+            <Link href="/books/stats" className="text-muted-foreground hover:text-foreground">
+              Statystyki
+            </Link>
+          </div>
           <Suspense>
             <AuthButton />
           </Suspense>
