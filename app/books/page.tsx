@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { BookFilters } from "@/components/book-filters";
+import { GoalProgressBar } from "@/components/goal-progress";
+import { goalPercent } from "@/lib/goals";
 import {
   type Book,
   type BookFilters as Filters,
@@ -30,10 +32,47 @@ export default function BooksPage({
           <Link href="/books/new">+ Dodaj</Link>
         </Button>
       </div>
+      <Suspense>
+        <GoalSummary />
+      </Suspense>
       <Suspense fallback={<p className="text-muted-foreground">Wczytywanie…</p>}>
         <BookList searchParams={searchParams} />
       </Suspense>
     </div>
+  );
+}
+
+// Mały pasek celu na bieżący rok, prowadzący do strony celów.
+async function GoalSummary() {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("stats_goal_progress")
+    .select("year, target_books, books_read");
+  const year = new Date().getFullYear();
+  const row = data?.find((g) => Number(g.year) === year);
+
+  if (!row) {
+    return (
+      <Link href="/books/goals" className="text-sm text-muted-foreground hover:text-foreground">
+        🎯 Ustaw cel czytelniczy na {year} →
+      </Link>
+    );
+  }
+
+  const goal = { target_books: Number(row.target_books), books_read: Number(row.books_read) };
+  return (
+    <Link
+      href="/books/goals"
+      className="flex flex-col gap-2 rounded-xl border bg-card p-3 shadow-sm transition-colors hover:bg-accent"
+    >
+      <div className="flex items-baseline justify-between gap-3 text-sm">
+        <span className="font-medium">🎯 Cel {year}</span>
+        <span className="text-muted-foreground">
+          {goal.books_read} / {goal.target_books} ({goalPercent(goal)}%)
+        </span>
+      </div>
+      <GoalProgressBar goal={goal} size="sm" />
+    </Link>
   );
 }
 

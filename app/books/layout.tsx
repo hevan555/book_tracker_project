@@ -19,6 +19,9 @@ export default function BooksLayout({
             <Link href="/books/stats" className="text-muted-foreground hover:text-foreground">
               Statystyki
             </Link>
+            <Link href="/books/goals" className="text-muted-foreground hover:text-foreground">
+              Cele
+            </Link>
           </div>
           <Suspense>
             <AuthButton />
